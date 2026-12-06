@@ -1,0 +1,1127 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Meu Controle de Chamados</title>
+<style>
+  :root {
+    --bg: #1b1e23;
+    --panel: #23272e;
+    --panel-2: #2b3038;
+    --panel-3: #343a43;
+    --border: #3d434d;
+    --border-soft: #2f343c;
+    --text: #edeff2;
+    --text-dim: #a3aab5;
+    --text-faint: #767d88;
+
+    /* paleta discreta: cor só carrega significado, não decoração */
+    --ok: #8fbb9d;
+    --ok-bg: #1e2b22;
+    --info: #86a6c9;
+    --info-bg: #1c2530;
+    --teal: #7bc1ba;
+    --teal-bg: #1a2c2a;
+    --warn: #d0ac72;
+    --warn-bg: #2c2416;
+    --danger: #d18b8b;
+    --danger-bg: #2c1e1e;
+
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    --mono: ui-monospace, "SF Mono", Consolas, "Liberation Mono", monospace;
+    --radius: 8px;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    padding: 24px;
+    font-size: 14px;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .container { max-width: 1240px; margin: 0 auto; }
+
+  :focus-visible { outline: 2px solid var(--info); outline-offset: 2px; }
+
+  /* Cabeçalho */
+  .topo {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 18px;
+  }
+
+  .topo h1 {
+    font-size: 16px;
+    font-weight: 600;
+    margin: 0;
+    letter-spacing: 0.2px;
+  }
+
+  .topo .rodape-hint {
+    font-size: 12px;
+    color: var(--text-faint);
+  }
+
+  /* Resumo — tira estreita de indicadores, sem gritar */
+  .resumo {
+    display: flex;
+    gap: 1px;
+    background: var(--border-soft);
+    border: 1px solid var(--border-soft);
+    border-radius: var(--radius);
+    overflow: hidden;
+    margin-bottom: 20px;
+  }
+
+  .resumo-card {
+    flex: 1;
+    background: var(--panel);
+    padding: 10px 16px;
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  .resumo-card .valor { font-family: var(--mono); font-size: 18px; font-weight: 600; color: var(--text); }
+  .resumo-card .rotulo { font-size: 12px; color: var(--text-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .resumo-card.alerta .valor { color: var(--danger); }
+  .resumo-card.ok .valor { color: var(--ok); }
+
+  /* Formulário */
+  .form-container {
+    background: var(--panel);
+    padding: 16px 18px;
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+    margin-bottom: 20px;
+    transition: border-color 0.15s;
+  }
+
+  .form-container.modo-edicao { border-color: var(--info); }
+
+  .form-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 14px;
+  }
+
+  .form-header .titulo {
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    color: var(--text-dim);
+  }
+
+  .form-container.modo-edicao .form-header .titulo { color: var(--info); }
+
+  .aviso-edicao {
+    display: none;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    color: var(--info);
+  }
+
+  .form-container.modo-edicao .aviso-edicao { display: flex; }
+
+  .aviso-edicao button {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text-dim);
+    border-radius: 4px;
+    padding: 3px 8px;
+    cursor: pointer;
+    font-size: 11px;
+  }
+
+  .aviso-edicao button:hover { border-color: var(--info); color: var(--info); }
+
+  .row-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+  }
+
+  .row-grid.secundaria { grid-template-columns: repeat(4, 1fr); }
+
+  .form-group { margin-bottom: 0; }
+
+  .form-group.full { grid-column: 1 / -1; }
+
+  label { display: block; margin-bottom: 5px; font-size: 11.5px; color: var(--text-faint); }
+
+  input, select, textarea {
+    width: 100%;
+    padding: 8px 10px;
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: 6px;
+    font-family: var(--sans);
+    font-size: 13px;
+  }
+
+  input:focus, textarea:focus, select:focus { border-color: var(--info); outline: none; }
+
+  textarea { resize: vertical; }
+
+  /* Detalhes avançados — recolhidos por padrão */
+  .detalhes-toggle {
+    background: transparent;
+    border: none;
+    color: var(--info);
+    font-size: 12.5px;
+    cursor: pointer;
+    padding: 10px 0 4px;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .detalhes-toggle:hover { text-decoration: underline; }
+
+  .detalhes-toggle .seta { transition: transform 0.15s; font-size: 10px; }
+
+  .detalhes-avancados {
+    display: grid;
+    grid-template-rows: 0fr;
+    opacity: 0;
+    transition: grid-template-rows 0.2s ease, opacity 0.15s ease;
+  }
+
+  .detalhes-avancados.aberto {
+    grid-template-rows: 1fr;
+    opacity: 1;
+  }
+
+  .detalhes-avancados.aberto ~ .detalhes-toggle .seta,
+  .detalhes-toggle.aberto .seta { transform: rotate(90deg); }
+
+  .detalhes-avancados-inner { overflow: hidden; }
+
+  .detalhes-avancados .row-grid { margin-top: 12px; margin-bottom: 12px; }
+
+  .botoes-form { display: flex; gap: 10px; margin-top: 14px; }
+
+  button.btn-salvar {
+    background: var(--ok);
+    color: #0d1410;
+    border: none;
+    padding: 10px 20px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 13px;
+  }
+
+  .form-container.modo-edicao button.btn-salvar { background: var(--info); }
+
+  button.btn-salvar:hover { filter: brightness(1.08); }
+
+  button.btn-cancelar {
+    background: transparent;
+    color: var(--text-dim);
+    border: 1px solid var(--border);
+    padding: 10px 16px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 13px;
+    display: none;
+  }
+
+  .form-container.modo-edicao button.btn-cancelar { display: block; }
+
+  /* Seção de lista */
+  .secao-lista-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+    gap: 10px;
+  }
+
+  .secao-lista-header h2 {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    margin: 0;
+  }
+
+  .secao-lista-header .subtitle { font-size: 12px; color: var(--text-faint); }
+
+  .barra-filtros {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+
+  .barra-filtros input, .barra-filtros select {
+    width: auto;
+  }
+
+  .barra-filtros input { flex: 1; min-width: 180px; }
+  .barra-filtros select { min-width: 200px; }
+
+  /* Tabela */
+  .table-container {
+    background: var(--panel);
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+    overflow: auto;
+    max-height: 66vh;
+  }
+
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+
+  th, td { text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--border-soft); vertical-align: middle; }
+
+  th {
+    background: var(--panel-2);
+    color: var(--text-faint);
+    font-weight: 600;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+    white-space: nowrap;
+    position: sticky;
+    top: 0;
+    z-index: 1;
+  }
+
+  tr:hover td { background: var(--panel-2); }
+  tr.vencido td { background: var(--danger-bg); }
+  tr.vencido:hover td { background: #241a1a; }
+  tr.vence-hoje td { background: var(--warn-bg); }
+  tr.vence-hoje:hover td { background: #251f16; }
+
+  td.col-chamado { font-family: var(--mono); color: var(--text-dim); white-space: nowrap; }
+
+  .nome-solicitante { font-weight: 500; }
+  .telefone-linha { color: var(--text-faint); font-size: 11.5px; font-family: var(--mono); }
+
+  .badge {
+    padding: 3px 8px;
+    border-radius: 10px;
+    font-size: 10.5px;
+    background: var(--panel-3);
+    color: var(--text-dim);
+    white-space: nowrap;
+  }
+
+  .badge.prioridade-alta, .badge.prioridade-urgente { background: var(--danger-bg); color: var(--danger); }
+  .badge.prioridade-normal { background: var(--panel-3); color: var(--text-dim); }
+  .badge.prioridade-baixa { background: var(--panel-3); color: var(--text-faint); }
+
+  .badge.sim { background: var(--ok-bg); color: var(--ok); }
+  .badge.nao { background: var(--panel-3); color: var(--text-dim); }
+
+  .prazo-texto { font-family: var(--mono); font-weight: 500; }
+  .prazo-texto.vencido { color: var(--danger); }
+  .prazo-texto.vence-hoje { color: var(--warn); }
+
+  td.col-descricao {
+    max-width: 240px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    color: var(--text-dim);
+    cursor: default;
+  }
+
+  .acoes-linha { display: flex; gap: 6px; }
+
+  .icone-btn {
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    color: var(--text-dim);
+    width: 34px;
+    height: 34px;
+    border-radius: 7px;
+    cursor: pointer;
+    font-size: 15px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 1;
+    flex-shrink: 0;
+    transition: filter 0.1s, transform 0.1s;
+  }
+
+  .icone-btn:hover { filter: brightness(1.25); transform: translateY(-1px); }
+  .icone-btn:active { transform: translateY(0); }
+
+  /* cada ação tem uma cor fixa própria, não só no hover, pra dar pra identificar de longe */
+  .icone-btn.editar { color: var(--text-dim); border-color: var(--border); }
+  .icone-btn.contato { color: var(--info); background: var(--info-bg); border-color: #33445a; }
+  .icone-btn.mensagem { color: var(--teal); background: var(--teal-bg); border-color: #2f5650; }
+  .icone-btn.finalizado { color: var(--warn); background: var(--warn-bg); border-color: #5c4a2a; }
+
+  .icone-btn.concluir {
+    background: var(--ok);
+    color: #10241a;
+    border-color: var(--ok);
+    font-weight: 700;
+    font-size: 16px;
+  }
+  .icone-btn.concluir:hover { filter: brightness(1.12); }
+
+  .vazio {
+    text-align: center;
+    padding: 40px 20px;
+    color: var(--text-faint);
+    font-size: 13px;
+  }
+
+  .rodape-info {
+    text-align: center;
+    color: var(--text-faint);
+    font-size: 11.5px;
+    margin-top: 14px;
+  }
+
+  @media (max-width: 900px) {
+    .row-grid, .row-grid.secundaria { grid-template-columns: repeat(2, 1fr); }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; }
+  }
+
+  /* Ações do topo (backup) */
+  .acoes-topo { display: flex; gap: 8px; align-items: center; }
+  .btn-topo {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    color: var(--text-dim);
+    padding: 7px 12px;
+    border-radius: 6px;
+    font-size: 12px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .btn-topo:hover { border-color: var(--info); color: var(--info); }
+
+  /* Modal de confirmação */
+  .modal-overlay {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.55);
+    display: flex; align-items: center; justify-content: center;
+    z-index: 1000; padding: 16px;
+  }
+  .modal-caixa {
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: 10px; padding: 20px; max-width: 380px; width: 100%;
+  }
+  .modal-caixa h3 { margin: 0 0 8px; font-size: 14px; color: var(--text); }
+  .modal-caixa p { margin: 0 0 16px; font-size: 13px; color: var(--text-dim); }
+  .modal-botoes { display: flex; gap: 8px; justify-content: flex-end; }
+  .modal-botoes button {
+    padding: 8px 14px; border-radius: 6px; font-size: 13px; cursor: pointer; border: none;
+  }
+  .modal-botoes .btn-confirmar { background: var(--danger); color: #2c1e1e; font-weight: 600; }
+  .modal-botoes .btn-voltar { background: transparent; border: 1px solid var(--border); color: var(--text-dim); }
+
+  /* Toast com desfazer */
+  .toast-undo {
+    position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
+    background: var(--panel-3); border: 1px solid var(--border);
+    color: var(--text); padding: 10px 12px 10px 16px; border-radius: 8px;
+    font-size: 12.5px; display: flex; align-items: center; gap: 12px;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.4); z-index: 999;
+    opacity: 0; pointer-events: none; transition: opacity 0.2s, transform 0.2s;
+  }
+  .toast-undo.show { opacity: 1; pointer-events: auto; }
+  .toast-undo button {
+    background: var(--info-bg); color: var(--info); border: 1px solid #33445a;
+    padding: 5px 10px; border-radius: 5px; font-size: 12px; cursor: pointer; font-weight: 600;
+  }
+
+  /* Responsivo: tabela vira cards em telas pequenas */
+  @media (max-width: 720px) {
+    .table-container { max-height: none; overflow: visible; }
+    table, thead, tbody, th, td, tr { display: block; }
+    thead { display: none; }
+    tbody tr {
+      background: var(--panel); border: 1px solid var(--border-soft);
+      border-radius: 8px; margin-bottom: 10px; padding: 10px 12px;
+    }
+    tr.vencido { border-color: var(--danger); }
+    tr.vence-hoje { border-color: var(--warn); }
+    td { border: none; padding: 5px 0; display: flex; justify-content: space-between; gap: 10px; align-items: center; }
+    td::before {
+      content: attr(data-rotulo); color: var(--text-faint); font-size: 10.5px;
+      text-transform: uppercase; letter-spacing: 0.3px; flex-shrink: 0;
+    }
+    td.col-descricao { max-width: none; white-space: normal; }
+    .acoes-linha { justify-content: flex-end; width: 100%; }
+    .vazio { display: block; }
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+
+  <div class="topo">
+    <h1>Meu Controle de Chamados</h1>
+    <div class="acoes-topo">
+      <span class="rodape-hint">os dados ficam salvos só no seu navegador</span>
+      <button type="button" class="btn-topo" onclick="exportarBackup()">📦 Exportar backup</button>
+      <label class="btn-topo" style="cursor:pointer;">
+        📂 Importar backup
+        <input type="file" id="inputImportar" accept=".json" style="display:none;" onchange="importarBackup(event)">
+      </label>
+    </div>
+  </div>
+
+  <div class="resumo" id="resumo"></div>
+
+  <div class="form-container" id="formContainer">
+    <div class="form-header">
+      <span class="titulo" id="tituloForm">Novo chamado</span>
+      <div class="aviso-edicao">
+        <span>✏️ Editando chamado existente</span>
+        <button type="button" onclick="cancelarEdicao()">Cancelar edição</button>
+      </div>
+    </div>
+
+    <form id="formularioChamado">
+      <div class="row-grid">
+        <div class="form-group">
+          <label>Nº do Chamado</label>
+          <input type="text" id="chamadoId" placeholder="Ex: INC123456">
+        </div>
+
+        <div class="form-group">
+          <label>Nome do Solicitante</label>
+          <input type="text" id="nome" required placeholder="Quem pediu?">
+        </div>
+
+        <div class="form-group">
+          <label>Onde é? (Setor/Unidade)</label>
+          <input type="text" id="local" required placeholder="Ex: Recepção CMD">
+        </div>
+
+        <div class="form-group">
+          <label>Telefone / Ramal</label>
+          <input type="text" id="telefone" placeholder="Onde ligar?">
+        </div>
+      </div>
+
+      <div class="form-group full" style="margin-top: 12px;">
+        <label>Descrição do Caso *</label>
+        <textarea id="descricao" rows="2" required placeholder="O que está acontecendo..."></textarea>
+      </div>
+
+      <button type="button" class="detalhes-toggle" id="detalhesToggle" onclick="alternarDetalhes()">
+        <span class="seta">▸</span>
+        <span id="detalhesToggleTexto">Mais detalhes (prioridade, contato, prazo)</span>
+      </button>
+
+      <div class="detalhes-avancados" id="detalhesAvancados">
+        <div class="detalhes-avancados-inner">
+          <div class="row-grid secundaria">
+            <div class="form-group">
+              <label>Prioridade</label>
+              <select id="prioridade">
+                <option value="Baixa">Baixa</option>
+                <option value="Normal" selected>Normal</option>
+                <option value="Alta">Alta</option>
+                <option value="Urgente">Urgente</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label>Já entrou em contato?</label>
+              <select id="statusContato">
+                <option value="Não">Não</option>
+                <option value="Sim">Sim</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label>Quantas vezes?</label>
+              <input type="number" id="qtdTentativas" value="0" min="0">
+            </div>
+
+            <div class="form-group">
+              <label>Prazo Máximo (SLA)</label>
+              <input type="date" id="prazo">
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="botoes-form">
+        <button type="submit" class="btn-salvar" id="btnSalvar">Registrar Atendimento</button>
+        <button type="button" class="btn-cancelar" onclick="cancelarEdicao()">Cancelar</button>
+      </div>
+    </form>
+  </div>
+
+  <div class="secao-lista-header">
+    <h2>Chamados ativos</h2>
+    <span class="subtitle" id="contadorAtivos"></span>
+  </div>
+
+  <div class="barra-filtros">
+    <input type="text" id="busca" placeholder="🔎 Buscar por nome, local ou nº do chamado...">
+    <select id="ordenacao">
+      <option value="prazo_asc">Prazo mais próximo primeiro</option>
+      <option value="prazo_desc">Prazo mais distante primeiro</option>
+      <option value="prioridade">Prioridade (maior primeiro)</option>
+      <option value="recente">Mais recentes primeiro</option>
+    </select>
+  </div>
+
+  <div class="table-container">
+    <table>
+      <thead>
+        <tr>
+          <th>Chamado</th>
+          <th>Solicitante</th>
+          <th>Local</th>
+          <th>Prioridade</th>
+          <th>Contato</th>
+          <th>Prazo</th>
+          <th>Descrição</th>
+          <th>Ações</th>
+        </tr>
+      </thead>
+      <tbody id="tabelaCorpo"></tbody>
+    </table>
+  </div>
+
+  <div class="rodape-info">Os dados ficam salvos automaticamente e só você tem acesso a eles.</div>
+</div>
+
+<!-- Modal de confirmação (substitui o confirm() nativo do navegador) -->
+<div class="modal-overlay" id="modalConfirmar" style="display:none;">
+  <div class="modal-caixa">
+    <h3>Concluir chamado</h3>
+    <p>O chamado será removido da sua lista de pendências. Você pode desfazer logo em seguida se precisar.</p>
+    <div class="modal-botoes">
+      <button class="btn-voltar" onclick="fecharModalConfirmar()">Cancelar</button>
+      <button class="btn-confirmar" onclick="confirmarConclusao()">Concluir</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast com opção de desfazer -->
+<div class="toast-undo" id="toastUndo">
+  <span id="toastUndoTexto">Chamado concluído.</span>
+  <button onclick="desfazerConclusao()">Desfazer</button>
+</div>
+
+<script>
+  const formulario = document.getElementById('formularioChamado');
+  const tabela = document.getElementById('tabelaCorpo');
+  const formContainer = document.getElementById('formContainer');
+  const tituloForm = document.getElementById('tituloForm');
+  const btnSalvar = document.getElementById('btnSalvar');
+  const buscaInput = document.getElementById('busca');
+  const ordenacaoSelect = document.getElementById('ordenacao');
+  const detalhesAvancados = document.getElementById('detalhesAvancados');
+  const detalhesToggle = document.getElementById('detalhesToggle');
+  const detalhesToggleTexto = document.getElementById('detalhesToggleTexto');
+  const CHAVE = 'chamados-lista';
+
+  let meusChamados = [];
+  let editandoId = null; // guarda o id interno do chamado em edição
+
+  const ordemPrioridade = { 'Urgente': 4, 'Alta': 3, 'Normal': 2, 'Baixa': 1 };
+
+  function gerarIdInterno() {
+    return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  }
+
+  function hojeISO() {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+  }
+
+  function statusPrazo(prazo) {
+    if (!prazo) return 'sem-prazo';
+    const hoje = hojeISO();
+    if (prazo < hoje) return 'vencido';
+    if (prazo === hoje) return 'vence-hoje';
+    return 'no-prazo';
+  }
+
+  function formatarData(iso) {
+    if (!iso) return '-';
+    const partes = iso.split('-');
+    return `${partes[2]}/${partes[1]}/${partes[0]}`;
+  }
+
+  function formatarNome(nome) {
+    if (!nome) return '';
+    const conectores = ['de', 'da', 'do', 'das', 'dos', 'e'];
+    return nome
+      .trim()
+      .toLowerCase()
+      .split(' ')
+      .filter(palavra => palavra.length > 0)
+      .map((palavra, indice) => {
+        if (indice > 0 && conectores.includes(palavra)) return palavra;
+        return palavra.charAt(0).toUpperCase() + palavra.slice(1);
+      })
+      .join(' ');
+  }
+
+  function saudacaoAtual() {
+    const hora = new Date().getHours();
+    if (hora >= 5 && hora < 12) return 'bom dia';
+    if (hora >= 12 && hora < 18) return 'boa tarde';
+    return 'boa noite';
+  }
+
+  function limparTelefone(telefone) {
+    let digitos = (telefone || '').replace(/\D/g, '');
+    if (!digitos) return null;
+    if (digitos.length <= 11) digitos = '55' + digitos; // adiciona DDI Brasil se não tiver
+    return digitos;
+  }
+
+  function resumirDescricao(descricao, tamanhoMax = 100) {
+    if (!descricao) return 'um problema em aberto';
+    return descricao.length > tamanhoMax
+      ? descricao.slice(0, tamanhoMax).trim() + '...'
+      : descricao;
+  }
+
+  function montarMensagemWhatsApp(item) {
+    const primeiroNome = formatarNome((item.nome || '').trim().split(' ')[0]) || 'tudo bem';
+    const numeroChamado = item.chamadoId || 'sem número';
+    const resumo = resumirDescricao(item.descricao);
+
+    return `Olá ${primeiroNome}, ${saudacaoAtual()}! Tudo bem? Estou entrando em contato sobre o chamado nº ${numeroChamado}, referente a: "${resumo}". Já vou iniciar o atendimento e assim que tiver novidades te aviso por aqui!`;
+  }
+
+  function montarMensagemFinalizado(item) {
+    const primeiroNome = formatarNome((item.nome || '').trim().split(' ')[0]) || 'tudo bem';
+    const numeroChamado = item.chamadoId || 'sem número';
+    const resumo = resumirDescricao(item.descricao);
+
+    return `Olá ${primeiroNome}! Seu chamado nº ${numeroChamado}, referente a "${resumo}", foi finalizado. Se puder, reserve um minuto para avaliar o atendimento prestado. Seu feedback é muito importante para nossa equipe. Obrigado pela colaboração!`;
+  }
+
+  function mostrarAvisoCopiado() {
+    let aviso = document.getElementById('avisoCopiado');
+    if (!aviso) {
+      aviso = document.createElement('div');
+      aviso.id = 'avisoCopiado';
+      aviso.style.cssText = `
+        position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
+        background: var(--ok); color: #0d1410; padding: 9px 16px;
+        border-radius: 6px; font-size: 12.5px; font-weight: 600;
+        box-shadow: 0 4px 16px rgba(0,0,0,0.4); z-index: 999; opacity: 0;
+        transition: opacity 0.2s;
+      `;
+      aviso.textContent = '✓ Mensagem copiada!';
+      document.body.appendChild(aviso);
+    }
+    aviso.style.opacity = '1';
+    clearTimeout(aviso._timeout);
+    aviso._timeout = setTimeout(() => { aviso.style.opacity = '0'; }, 1800);
+  }
+
+  function copiarTexto(texto) {
+    const textarea = document.createElement('textarea');
+    textarea.value = texto;
+    textarea.style.position = 'fixed';
+    textarea.style.opacity = '0';
+    document.body.appendChild(textarea);
+    textarea.focus();
+    textarea.select();
+    try {
+      document.execCommand('copy');
+      mostrarAvisoCopiado();
+    } catch (e) {
+      alert('Não foi possível copiar automaticamente. Aqui está a mensagem:\n\n' + texto);
+    }
+    document.body.removeChild(textarea);
+  }
+
+  function copiarMensagemWhatsApp(idInterno) {
+    const item = meusChamados.find(c => c.idInterno === idInterno);
+    if (!item) return;
+
+    const mensagem = montarMensagemWhatsApp(item);
+    copiarTexto(mensagem);
+  }
+
+  function copiarMensagemFinalizado(idInterno) {
+    const item = meusChamados.find(c => c.idInterno === idInterno);
+    if (!item) return;
+
+    const mensagem = montarMensagemFinalizado(item);
+    copiarTexto(mensagem);
+  }
+
+  function carregarDados() {
+    try {
+      const bruto = localStorage.getItem(CHAVE);
+      meusChamados = bruto ? JSON.parse(bruto) : [];
+    } catch (e) {
+      meusChamados = [];
+    }
+    atualizarTabela();
+  }
+
+  function salvarDados() {
+    try {
+      localStorage.setItem(CHAVE, JSON.stringify(meusChamados));
+    } catch (e) {
+      console.error('Não foi possível salvar os dados', e);
+    }
+  }
+
+  function atualizarResumo() {
+    const total = meusChamados.length;
+    const vencidos = meusChamados.filter(c => statusPrazo(c.prazo) === 'vencido').length;
+    const hoje = meusChamados.filter(c => statusPrazo(c.prazo) === 'vence-hoje').length;
+    const semContato = meusChamados.filter(c => c.statusContato === 'Não').length;
+
+    document.getElementById('resumo').innerHTML = `
+      <div class="resumo-card">
+        <span class="valor">${total}</span>
+        <span class="rotulo">chamados ativos</span>
+      </div>
+      <div class="resumo-card ${vencidos > 0 ? 'alerta' : ''}">
+        <span class="valor">${vencidos}</span>
+        <span class="rotulo">prazo vencido</span>
+      </div>
+      <div class="resumo-card ${hoje > 0 ? 'alerta' : ''}">
+        <span class="valor">${hoje}</span>
+        <span class="rotulo">vencem hoje</span>
+      </div>
+      <div class="resumo-card ${semContato > 0 ? '' : 'ok'}">
+        <span class="valor">${semContato}</span>
+        <span class="rotulo">sem contato ainda</span>
+      </div>
+    `;
+
+    document.getElementById('contadorAtivos').textContent = `${total} no total`;
+  }
+
+  function obterListaFiltrada() {
+    const termo = buscaInput.value.trim().toLowerCase();
+    let lista = meusChamados.filter(item => {
+      if (!termo) return true;
+      return (item.nome || '').toLowerCase().includes(termo)
+        || (item.local || '').toLowerCase().includes(termo)
+        || (item.chamadoId || '').toLowerCase().includes(termo);
+    });
+
+    const criterio = ordenacaoSelect.value;
+    lista = [...lista];
+    if (criterio === 'prazo_asc') {
+      lista.sort((a, b) => (a.prazo || '9999-99-99').localeCompare(b.prazo || '9999-99-99'));
+    } else if (criterio === 'prazo_desc') {
+      lista.sort((a, b) => (b.prazo || '0000-00-00').localeCompare(a.prazo || '0000-00-00'));
+    } else if (criterio === 'prioridade') {
+      lista.sort((a, b) => (ordemPrioridade[b.prioridade] || 0) - (ordemPrioridade[a.prioridade] || 0));
+    } else if (criterio === 'recente') {
+      lista.sort((a, b) => (b.criadoEm || 0) - (a.criadoEm || 0));
+    }
+
+    return lista;
+  }
+
+  // Escapa texto digitado pelo usuário antes de inserir no HTML (evita XSS)
+  function esc(texto) {
+    return String(texto ?? '')
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+  function escaparAtributo(texto) { return esc(texto); }
+
+  function atualizarTabela() {
+    atualizarResumo();
+    tabela.innerHTML = '';
+
+    const lista = obterListaFiltrada();
+
+    if (lista.length === 0) {
+      tabela.innerHTML = `<tr><td colspan="8" class="vazio">Nenhum chamado encontrado.</td></tr>`;
+      return;
+    }
+
+    lista.forEach((item) => {
+      const linha = document.createElement('tr');
+      const st = statusPrazo(item.prazo);
+      if (st === 'vencido') linha.classList.add('vencido');
+      if (st === 'vence-hoje') linha.classList.add('vence-hoje');
+
+      const prioridadeClasse = 'prioridade-' + esc((item.prioridade || 'Normal').toLowerCase());
+      const contatoClasse = item.statusContato === 'Sim' ? 'sim' : 'nao';
+
+      linha.innerHTML = `
+        <td class="col-chamado" data-rotulo="Chamado">${esc(item.chamadoId) || 'S/N'}</td>
+        <td data-rotulo="Solicitante">
+          <div class="nome-solicitante">${esc(formatarNome(item.nome))}</div>
+          <div class="telefone-linha">${esc(item.telefone) || 'sem contato'}</div>
+        </td>
+        <td data-rotulo="Local">${esc(item.local)}</td>
+        <td data-rotulo="Prioridade"><span class="badge ${prioridadeClasse}">${esc(item.prioridade || 'Normal')}</span></td>
+        <td data-rotulo="Contato">
+          <span class="badge ${contatoClasse}">${esc(item.statusContato)} (${esc(item.qtdTentativas)}x)</span>
+        </td>
+        <td data-rotulo="Prazo"><span class="prazo-texto ${st === 'vencido' ? 'vencido' : st === 'vence-hoje' ? 'vence-hoje' : ''}">${formatarData(item.prazo)}</span></td>
+        <td class="col-descricao" data-rotulo="Descrição" title="${escaparAtributo(item.descricao)}">${esc(item.descricao)}</td>
+        <td data-rotulo="Ações">
+          <div class="acoes-linha">
+            <button class="icone-btn editar" title="Editar" onclick="editarChamado('${esc(item.idInterno)}')">✏️</button>
+            <button class="icone-btn contato" title="+1 contato" onclick="registrarTentativa('${esc(item.idInterno)}')">📞</button>
+            <button class="icone-btn mensagem" title="Copiar mensagem de contato" onclick="copiarMensagemWhatsApp('${esc(item.idInterno)}')">💬</button>
+            <button class="icone-btn finalizado" title="Copiar mensagem de finalizado" onclick="copiarMensagemFinalizado('${esc(item.idInterno)}')">🏁</button>
+            <button class="icone-btn concluir" title="Concluir chamado" onclick="concluirChamado('${esc(item.idInterno)}')">✓</button>
+          </div>
+        </td>
+      `;
+
+      tabela.appendChild(linha);
+    });
+  }
+
+  function preencherFormulario(item) {
+    document.getElementById('chamadoId').value = item.chamadoId || '';
+    document.getElementById('nome').value = item.nome || '';
+    document.getElementById('telefone').value = item.telefone || '';
+    document.getElementById('local').value = item.local || '';
+    document.getElementById('prioridade').value = item.prioridade || 'Normal';
+    document.getElementById('statusContato').value = item.statusContato || 'Não';
+    document.getElementById('qtdTentativas').value = item.qtdTentativas || 0;
+    document.getElementById('prazo').value = item.prazo || '';
+    document.getElementById('descricao').value = item.descricao || '';
+  }
+
+  function alternarDetalhes(forcarAberto) {
+    const abrir = forcarAberto !== undefined ? forcarAberto : !detalhesAvancados.classList.contains('aberto');
+    detalhesAvancados.classList.toggle('aberto', abrir);
+    detalhesToggle.classList.toggle('aberto', abrir);
+    detalhesToggleTexto.textContent = abrir
+      ? 'Ocultar detalhes'
+      : 'Mais detalhes (prioridade, contato, prazo, descrição)';
+  }
+
+  function editarChamado(idInterno) {
+    const item = meusChamados.find(c => c.idInterno === idInterno);
+    if (!item) return;
+
+    editandoId = idInterno;
+    preencherFormulario(item);
+
+    formContainer.classList.add('modo-edicao');
+    tituloForm.textContent = 'Editando chamado';
+    btnSalvar.textContent = 'Salvar Alterações';
+    alternarDetalhes(true);
+
+    formContainer.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  function cancelarEdicao() {
+    editandoId = null;
+    formulario.reset();
+    document.getElementById('qtdTentativas').value = 0;
+    formContainer.classList.remove('modo-edicao');
+    tituloForm.textContent = 'Novo chamado';
+    btnSalvar.textContent = 'Registrar Atendimento';
+    alternarDetalhes(false);
+  }
+
+  async function registrarTentativa(idInterno) {
+    const item = meusChamados.find(c => c.idInterno === idInterno);
+    if (!item) return;
+    item.qtdTentativas = (parseInt(item.qtdTentativas) || 0) + 1;
+    item.statusContato = 'Sim';
+    await salvarDados();
+    atualizarTabela();
+  }
+
+  formulario.addEventListener('submit', async function(evento) {
+    evento.preventDefault();
+
+    if (!formulario.checkValidity()) {
+      formulario.reportValidity();
+      return;
+    }
+
+    const campoDescricao = document.getElementById('descricao');
+
+    const dadosFormulario = {
+      chamadoId: document.getElementById('chamadoId').value,
+      nome: document.getElementById('nome').value,
+      telefone: document.getElementById('telefone').value,
+      local: document.getElementById('local').value,
+      prioridade: document.getElementById('prioridade').value,
+      statusContato: document.getElementById('statusContato').value,
+      qtdTentativas: document.getElementById('qtdTentativas').value,
+      prazo: document.getElementById('prazo').value,
+      descricao: campoDescricao.value
+    };
+
+    if (editandoId) {
+      const indice = meusChamados.findIndex(c => c.idInterno === editandoId);
+      if (indice !== -1) {
+        meusChamados[indice] = { ...meusChamados[indice], ...dadosFormulario };
+      }
+    } else {
+      meusChamados.push({
+        idInterno: gerarIdInterno(),
+        criadoEm: Date.now(),
+        ...dadosFormulario
+      });
+    }
+
+    await salvarDados();
+    cancelarEdicao();
+    atualizarTabela();
+  });
+
+  // --- Concluir chamado (com modal próprio + desfazer, sem confirm() nativo) ---
+  let idPendenteConclusao = null;
+  let ultimoRemovido = null;
+  let ultimoRemovidoIndice = null;
+  let timerUndo = null;
+
+  function concluirChamado(idInterno) {
+    idPendenteConclusao = idInterno;
+    document.getElementById('modalConfirmar').style.display = 'flex';
+  }
+
+  function fecharModalConfirmar() {
+    idPendenteConclusao = null;
+    document.getElementById('modalConfirmar').style.display = 'none';
+  }
+
+  async function confirmarConclusao() {
+    const idInterno = idPendenteConclusao;
+    fecharModalConfirmar();
+    if (!idInterno) return;
+
+    const indice = meusChamados.findIndex(c => c.idInterno === idInterno);
+    if (indice === -1) return;
+
+    ultimoRemovido = meusChamados[indice];
+    ultimoRemovidoIndice = indice;
+
+    meusChamados = meusChamados.filter(c => c.idInterno !== idInterno);
+    await salvarDados();
+    if (editandoId === idInterno) cancelarEdicao();
+    atualizarTabela();
+    mostrarToastUndo(`Chamado ${ultimoRemovido.chamadoId || 'S/N'} concluído.`);
+  }
+
+  function mostrarToastUndo(texto) {
+    const toast = document.getElementById('toastUndo');
+    document.getElementById('toastUndoTexto').textContent = texto;
+    toast.classList.add('show');
+    clearTimeout(timerUndo);
+    timerUndo = setTimeout(() => {
+      toast.classList.remove('show');
+      ultimoRemovido = null;
+      ultimoRemovidoIndice = null;
+    }, 6000);
+  }
+
+  async function desfazerConclusao() {
+    if (!ultimoRemovido) return;
+    const posicao = Math.min(ultimoRemovidoIndice, meusChamados.length);
+    meusChamados.splice(posicao, 0, ultimoRemovido);
+    await salvarDados();
+    atualizarTabela();
+    document.getElementById('toastUndo').classList.remove('show');
+    clearTimeout(timerUndo);
+    ultimoRemovido = null;
+    ultimoRemovidoIndice = null;
+  }
+
+  // --- Backup: exportar / importar ---
+  function exportarBackup() {
+    const dados = {
+      chamados: meusChamados,
+      exportadoEm: new Date().toISOString()
+    };
+    const conteudo = "data:application/json;charset=utf-8," + encodeURIComponent(JSON.stringify(dados, null, 2));
+    const link = document.createElement('a');
+    link.setAttribute('href', conteudo);
+    link.setAttribute('download', `chamados_backup_${hojeISO()}.json`);
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+  }
+
+  async function importarBackup(evento) {
+    const arquivo = evento.target.files[0];
+    if (!arquivo) return;
+
+    const leitor = new FileReader();
+    leitor.onload = async function(e) {
+      try {
+        const importado = JSON.parse(e.target.result);
+        const lista = Array.isArray(importado) ? importado : importado.chamados;
+        if (!Array.isArray(lista)) {
+          alert('Arquivo de backup inválido.');
+          return;
+        }
+        const substituir = window.confirm(`Isso vai substituir os ${meusChamados.length} chamados atuais pelos ${lista.length} do arquivo. Continuar?`);
+        if (substituir) {
+          meusChamados = lista;
+          await salvarDados();
+          atualizarTabela();
+        }
+      } catch (err) {
+        alert('Erro ao ler o arquivo de backup.');
+      } finally {
+        document.getElementById('inputImportar').value = '';
+      }
+    };
+    leitor.readAsText(arquivo);
+  }
+
+  // --- Atalhos de teclado ---
+  document.addEventListener('keydown', (evento) => {
+    if (evento.key === 'Escape') {
+      if (document.getElementById('modalConfirmar').style.display === 'flex') {
+        fecharModalConfirmar();
+      } else if (editandoId) {
+        cancelarEdicao();
+      }
+    }
+  });
+
+  // --- Aviso ao sair com dados não salvos no formulário ---
+  window.addEventListener('beforeunload', (evento) => {
+    const temDados = document.getElementById('nome').value.trim()
+      || document.getElementById('local').value.trim()
+      || document.getElementById('descricao').value.trim();
+    if (temDados) {
+      evento.preventDefault();
+      evento.returnValue = '';
+    }
+  });
+
+  buscaInput.addEventListener('input', atualizarTabela);
+  ordenacaoSelect.addEventListener('change', atualizarTabela);
+
+  carregarDados();
+</script>
+
+</body>
+</html>
